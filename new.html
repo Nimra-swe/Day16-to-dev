@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced To-Do Project</title>
+</head>
+<body>
+    <style>
+        .container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            flex-direction: column;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+        
+        .app-wrapper {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            min-width: 400px;
+            max-width: 600px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+        
+        .main {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        
+        #input {
+            flex: 1;
+            height: 40px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 0 15px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        #input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 0 20px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        
+        .filter-btn {
+            background: #f8f9fa;
+            color: #333;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .filter-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .filter-btn:hover:not(.active) {
+            background: #e9ecef;
+            border-color: #adb5bd;
+        }
+        
+        .task {
+            min-height: 200px;
+        }
+        
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .task-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .task-item.completed {
+            opacity: 0.7;
+            border-left-color: #28a745;
+        }
+        
+        .task-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+        
+        .task-text {
+            flex: 1;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            color: #6c757d;
+        }
+        
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        
+        .delete-btn:hover {
+            background: #c82333;
+            transform: scale(1.1);
+        }
+        
+        .empty-state {
+            text-align: center;
+            color: #6c757d;
+            font-style: italic;
+            padding: 40px;
+        }
+        
+        .task-counter {
+            text-align: center;
+            margin-top: 20px;
+            color: #6c757d;
+            font-size: 14px;
+        }
+    </style>
+
+    <div class="container">
+        <div class="app-wrapper">
+            <h1>✨ To-Do List</h1>
+            
+            <div class="main">
+                <input id="input" type="text" name="name" placeholder="Add a new task" required>
+                <button class="btn">Add Task</button>
+            </div>
+
+            <div class="filter-buttons">
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="pending">Pending</button>
+                <button class="filter-btn" data-filter="completed">Completed</button>
+            </div>
+
+            <div class="task"></div>
+            
+            <div class="task-counter">
+                <span id="counter-text">No tasks yet</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // In-memory storage since localStorage isn't available
+        let tasks = [];
+        let currentFilter = 'all';
+
+        const input = document.querySelector("#input");
+        const addButton = document.querySelector(".btn");
+        const taskContainer = document.querySelector(".task");
+        const filterButtons = document.querySelectorAll(".filter-btn");
+        const counterText = document.querySelector("#counter-text");
+
+        function updateCounter() {
+            const total = tasks.length;
+            const completed = tasks.filter(task => task.completed).length;
+            const pending = total - completed;
+            
+            if (total === 0) {
+                counterText.textContent = "No tasks yet";
+            } else {
+                counterText.textContent = `Total: ${total} | Completed: ${completed} | Pending: ${pending}`;
+            }
+        }
+
+        function getFilteredTasks() {
+            switch(currentFilter) {
+                case 'completed':
+                    return tasks.filter(task => task.completed);
+                case 'pending':
+                    return tasks.filter(task => !task.completed);
+                default:
+                    return tasks;
+            }
+        }
+
+        function displayTasks() {
+            const filteredTasks = getFilteredTasks();
+            taskContainer.innerHTML = "";
+            
+            if (filteredTasks.length === 0) {
+                taskContainer.innerHTML = `
+                    <div class="empty-state">
+                        ${currentFilter === 'completed' ? 'No completed tasks' : 
+                          currentFilter === 'pending' ? 'No pending tasks' : 
+                          'No tasks yet. Add one above!'}
+                    </div>
+                `;
+            } else {
+                filteredTasks.forEach((task, index) => {
+                    const taskItem = document.createElement("div");
+                    taskItem.className = `task-item ${task.completed ? 'completed' : ''}`;
+                    
+                    taskItem.innerHTML = `
+                        <input type="checkbox" class="task-checkbox" ${task.completed ? 'checked' : ''} 
+                               onchange="toggleTask(${task.id})">
+                        <span class="task-text">${task.text}</span>
+                        <button class="delete-btn" onclick="deleteTask(${task.id})" title="Delete task">×</button>
+                    `;
+                    
+                    taskContainer.appendChild(taskItem);
+                });
+            }
+            
+            updateCounter();
+        }
+
+        function addTask() {
+            const inputValue = input.value.trim();
+            if (inputValue === "") return;
+
+            const newTask = {
+                id: Date.now(), // Simple ID generation
+                text: inputValue,
+                completed: false
+            };
+
+            tasks.push(newTask);
+            input.value = "";
+            displayTasks();
+        }
+
+        function toggleTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                displayTasks();
+            }
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            displayTasks();
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            
+            // Update active button
+            filterButtons.forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.filter === filter) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            displayTasks();
+        }
+
+        // Event listeners
+        addButton.addEventListener("click", addTask);
+        
+        input.addEventListener("keypress", (e) => {
+            if (e.key === "Enter") {
+                addTask();
+            }
+        });
+
+        filterButtons.forEach(btn => {
+            btn.addEventListener("click", () => {
+                setFilter(btn.dataset.filter);
+            });
+        });
+
+        // Initial display
+        displayTasks();
+    </script>
+</body>
+</html>
